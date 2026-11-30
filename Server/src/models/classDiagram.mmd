@@ -1,0 +1,88 @@
+classDiagram
+    direction TB
+    
+    class Usuario {
+        +ObjectId _id
+        +String nombre
+        +String apellido
+        +String correo
+        +String contrasena
+        +String telefono
+        +String avatar
+        +String rol
+        +Boolean activo
+        +Boolean estaConectado
+        +iniciarSesion()
+        +registrar()
+    }
+
+    class Mesa {
+        +ObjectId _id
+        +Number numero
+        +Number capacidad
+        +String zona
+        +String estado
+        +Object posicion
+        +actualizarEstado()
+    }
+
+    class Reserva {
+        +ObjectId _id
+        +ObjectId cliente
+        +ObjectId mesa
+        +String fechaReserva
+        +String horaInicio
+        +String horaFin
+        +Number cantidadComensales
+        +String tipoEvento
+        +String tipoServicio
+        +Number precioTotal
+        +Number pagoAdelantado
+        +String metodoPago
+        +String tipoComprobante
+        +String estado
+        +Object detallesClientePresencial
+        +crearReserva()
+        +cancelarReserva()
+    }
+
+    class Venta {
+        +ObjectId _id
+        +ObjectId reserva
+        +ObjectId cliente
+        +ObjectId mesa
+        +String numeroMesa
+        +Array items
+        +Number montoTotal
+        +String metodoPago
+        +String tipoComprobante
+        +ObjectId procesadoPor
+        +procesarPago()
+    }
+
+    class PlatilloMenu {
+        +ObjectId _id
+        +String titulo
+        +String descripcion
+        +Number precio
+        +String categoria
+        +String urlImagen
+        +Boolean disponible
+        +agregarPlatillo()
+    }
+
+    class RegistroAuditoria {
+        +ObjectId _id
+        +String accion
+        +String detalles
+        +String usuario
+        +registrarAccion()
+    }
+
+    %% Relaciones basadas en tus esquemas de Mongoose
+    Usuario "1" -- "*" Reserva : realiza >
+    Mesa "1" -- "*" Reserva : asignada a >
+    Usuario "1" -- "*" Venta : procesa >
+    Reserva "1" -- "1" Venta : genera >
+    Venta "*" -- "*" PlatilloMenu : incluye items >
+    Usuario "1" -- "*" RegistroAuditoria : registra >

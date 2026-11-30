@@ -1,0 +1,79 @@
+{
+  "CSS-002": {
+    "occurrences": 39,
+    "confidence": 1,
+    "mastered_explicitly": false,
+    "first_seen": "2026-08-16T16:25:04.207Z",
+    "last_seen": "2026-08-24T21:18:54.014Z"
+  },
+  "ASYNC-001": {
+    "occurrences": 3992,
+    "confidence": 1,
+    "mastered_explicitly": false,
+    "first_seen": "2026-08-16T16:45:40.825Z",
+    "last_seen": "2026-11-30T04:31:28.999Z"
+  },
+  "CC-004": {
+    "occurrences": 2614,
+    "confidence": 1,
+    "mastered_explicitly": false,
+    "first_seen": "2026-08-16T16:47:21.202Z",
+    "last_seen": "2026-11-30T04:31:29.312Z"
+  },
+  "JS-001": {
+    "occurrences": 1790,
+    "confidence": 1,
+    "mastered_explicitly": false,
+    "first_seen": "2026-08-16T16:47:21.259Z",
+    "last_seen": "2026-11-30T04:31:45.681Z"
+  },
+  "CC-001": {
+    "occurrences": 582,
+    "confidence": 1,
+    "mastered_explicitly": false,
+    "first_seen": "2026-08-16T19:24:40.985Z",
+    "last_seen": "2026-11-30T04:31:58.829Z"
+  },
+  "ARCH-002": {
+    "occurrences": 36,
+    "confidence": 1,
+    "mastered_explicitly": false,
+    "first_seen": "2026-08-16T20:32:52.542Z",
+    "last_seen": "2026-11-01T19:08:13.929Z"
+  },
+  "ARCH-001": {
+    "occurrences": 454,
+    "confidence": 1,
+    "mastered_explicitly": false,
+    "first_seen": "2026-08-16T20:32:52.696Z",
+    "last_seen": "2026-11-30T04:30:37.216Z"
+  },
+  "SEC-005": {
+    "occurrences": 3,
+    "confidence": 1,
+    "mastered_explicitly": false,
+    "first_seen": "2026-08-16T22:41:30.353Z",
+    "last_seen": "2026-11-30T04:31:45.534Z"
+  },
+  "CC-003": {
+    "occurrences": 46,
+    "confidence": 1,
+    "mastered_explicitly": false,
+    "first_seen": "2026-08-16T22:42:47.097Z",
+    "last_seen": "2026-11-30T04:04:19.946Z"
+  },
+  "REACT-003": {
+    "occurrences": 134,
+    "confidence": 1,
+    "mastered_explicitly": false,
+    "first_seen": "2026-08-17T23:26:28.296Z",
+    "last_seen": "2026-11-30T04:08:49.218Z"
+  },
+  "PERF-002": {
+    "occurrences": 108,
+    "confidence": 1,
+    "mastered_explicitly": false,
+    "first_seen": "2026-08-18T02:41:21.593Z",
+    "last_seen": "2026-11-28T17:37:00.341Z"
+  }
+}

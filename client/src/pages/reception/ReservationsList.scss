@@ -1,0 +1,579 @@
+$primary-color: #064e3b;
+$primary-hover: #043e2e;
+
+.reservations-container {
+  max-width: 64rem;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+// HEADER
+.reservations-header {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 1.25rem;
+
+  @media (min-width: 640px) {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .header-title {
+    font-size: 1.25rem;
+    font-weight: 900;
+    color: $primary-color;
+    letter-spacing: -0.025em;
+
+    @media (min-width: 640px) {
+      font-size: 1.5rem;
+    }
+  }
+
+  .header-subtitle {
+    font-size: 0.75rem;
+    color: #475569;
+    font-weight: 500;
+    margin-top: 0.25rem;
+
+    @media (min-width: 640px) {
+      font-size: 0.875rem;
+    }
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 0.5rem;
+
+    button {
+      padding: 0.625rem 1rem;
+      border-radius: 0.75rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      cursor: pointer;
+      box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+
+      @media (min-width: 640px) {
+        font-size: 0.875rem;
+      }
+    }
+
+    .btn-qr {
+      background-color: #059669;
+      color: #ffffff;
+
+      &:hover {
+        background-color: #047857;
+      }
+    }
+
+    .btn-refresh {
+      background-color: $primary-color;
+      color: #ffffff;
+
+      &:hover {
+        background-color: $primary-hover;
+      }
+    }
+  }
+}
+
+// PESTAÑAS DE FILTRADO
+.tabs-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 0.75rem;
+
+  .tab-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.625rem 1rem;
+    border-radius: 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    transition: all 0.2s;
+    cursor: pointer;
+    background-color: #f1f5f9;
+    color: #334155;
+    border: none;
+
+    @media (min-width: 640px) {
+      font-size: 0.875rem;
+    }
+
+    &:hover {
+      background-color: #e2e8f0;
+    }
+
+    .tab-badge {
+      font-size: 11px;
+      padding: 0.125rem 0.5rem;
+      border-radius: 9999px;
+      font-weight: 900;
+    }
+
+    &.tab-pending {
+      .tab-badge { background-color: #fef3c7; color: #78350f; }
+      &.active {
+        background-color: #d97706; color: #ffffff; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        .tab-badge { background-color: rgba(255, 255, 255, 0.2); color: #ffffff; }
+      }
+    }
+
+    &.tab-today {
+      .tab-badge { background-color: #e2e8f0; color: #1e293b; }
+      &.active {
+        background-color: $primary-color; color: #ffffff; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        .tab-badge { background-color: rgba(255, 255, 255, 0.2); color: #ffffff; }
+      }
+    }
+
+    &.tab-\[\#064E3B\] {
+      .tab-badge { background-color: #d1fae5; color: #065f46; }
+      &.active {
+        background-color: #047857; color: #ffffff; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        .tab-badge { background-color: rgba(255, 255, 255, 0.2); color: #ffffff; }
+      }
+    }
+
+    &.tab-completed {
+      .tab-badge { background-color: #dbeafe; color: #1e3a8a; }
+      &.active {
+        background-color: #2563eb; color: #ffffff; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        .tab-badge { background-color: rgba(255, 255, 255, 0.2); color: #ffffff; }
+      }
+    }
+
+    &.tab-cancelled {
+      .tab-badge { background-color: #ffe4e6; color: #9f1239; }
+      &.active {
+        background-color: #be123c; color: #ffffff; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        .tab-badge { background-color: rgba(255, 255, 255, 0.2); color: #ffffff; }
+      }
+    }
+
+    &.tab-all {
+      .tab-badge { background-color: #e2e8f0; color: #1e293b; }
+      &.active {
+        background-color: #0f172a; color: #ffffff; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        .tab-badge { background-color: rgba(255, 255, 255, 0.2); color: #ffffff; }
+      }
+    }
+  }
+}
+
+// ESTADOS DE CARGA Y VACÍO
+.loading-state {
+  text-align: center;
+  padding: 2.5rem 0;
+
+  p {
+    color: #475569;
+    font-size: 0.875rem;
+    font-weight: 500;
+    animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+}
+
+.empty-state {
+  background-color: #ffffff;
+  border: 2px dashed #cbd5e1;
+  padding: 3rem;
+  border-radius: 1rem;
+  text-align: center;
+  box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.05);
+
+  p {
+    color: #64748b;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+}
+
+// TARJETAS
+.cards-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.booking-card {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  padding: 1.25rem;
+  border-radius: 1rem;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.25rem;
+  transition: box-shadow 0.2s;
+
+  &:hover {
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  }
+
+  @media (min-width: 640px) {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .card-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+
+    .card-header-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+
+      .table-title {
+        font-weight: 800;
+        color: #020617;
+        font-size: 1.125rem;
+
+        .zone-text {
+          font-size: 0.75rem;
+          color: #64748b;
+          font-weight: 400;
+        }
+      }
+    }
+
+    .client-text {
+      font-size: 0.75rem;
+      color: #334155;
+      font-weight: 500;
+
+      @media (min-width: 640px) {
+        font-size: 0.875rem;
+      }
+
+      span {
+        color: #020617;
+        font-weight: 700;
+      }
+    }
+
+    .booking-details-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1rem;
+      font-size: 0.75rem;
+      color: #475569;
+      background-color: #f8fafc;
+      padding: 0.625rem;
+      border-radius: 0.5rem;
+      border: 1px solid #f1f5f9;
+
+      .service-type {
+        font-weight: 600;
+        color: #334155;
+
+        span {
+          font-weight: 700;
+          color: $primary-color;
+        }
+      }
+
+      .total-price {
+        font-weight: 700;
+        color: $primary-color;
+        margin-left: auto;
+      }
+    }
+  }
+
+  .card-actions {
+    display: flex;
+    gap: 0.5rem;
+    text-align: center;
+    align-self: stretch;
+
+    @media (min-width: 640px) {
+      flex-direction: column;
+      align-self: auto;
+      padding-left: 1.25rem;
+      border-left: 1px solid #f1f5f9;
+    }
+
+    .btn-action {
+      flex: 1;
+      font-size: 0.75rem;
+      padding: 0.5rem 1rem;
+      border-radius: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+      border: none;
+
+      &:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+
+      @media (min-width: 640px) {
+        flex: none;
+        width: 9rem;
+      }
+    }
+
+    .btn-detail {
+      background-color: #f1f5f9;
+      color: #1e293b;
+      border: 1px solid #cbd5e1;
+
+      &:hover { background-color: #e2e8f0; }
+    }
+
+    .btn-accept {
+      background-color: $primary-color;
+      color: #ffffff;
+
+      &:hover:not(:disabled) { background-color: $primary-hover; }
+    }
+
+    .btn-complete {
+      background-color: #2563eb;
+      color: #ffffff;
+
+      &:hover:not(:disabled) { background-color: #1d4ed8; }
+    }
+
+    .btn-cancel {
+      background-color: #fff1f2;
+      color: #9f1239;
+      border: 1px solid #fecdd3;
+
+      &:hover:not(:disabled) { background-color: #ffe4e6; }
+    }
+  }
+}
+
+// BADGES DE ESTADO
+.status-badge {
+  font-size: 10px;
+  padding: 0.375rem 0.75rem;
+  border-radius: 0.5rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border: 1px solid transparent;
+
+  &.status-completed {
+    background-color: #eff6ff; color: #1e40af; border-color: #bfdbfe;
+  }
+  &.status-confirmed {
+    background-color: #ecfdf5; color: #065f46; border-color: #a7f3d0;
+  }
+  &.status-cancelled {
+    background-color: #fff1f2; color: #9f1239; border-color: #fecdd3;
+  }
+  &.status-pending {
+    background-color: #fffbeb; color: #92400e; border-color: #fde68a;
+  }
+}
+
+// MODAL
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 50;
+}
+
+.modal-content {
+  background-color: #ffffff;
+  border-radius: 1rem;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  max-width: 32rem;
+  width: 100%;
+  padding: 1.5rem;
+  border: 2px solid $primary-color;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-height: 90vh;
+  overflow-y: auto;
+
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid #e2e8f0;
+
+    h2 {
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: $primary-color;
+    }
+
+    .close-btn {
+      color: #94a3b8;
+      font-size: 1.5rem;
+      font-weight: 700;
+      cursor: pointer;
+      background: none;
+      border: none;
+
+      &:hover { color: #334155; }
+    }
+  }
+
+  .modal-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    text-align: left;
+
+    .field-label {
+      font-size: 10px;
+      font-weight: 900;
+      text-transform: uppercase;
+      color: #64748b;
+    }
+
+    .field-value {
+      font-weight: 700;
+      color: #0f172a;
+      background-color: #f8fafc;
+      padding: 0.625rem;
+      border-radius: 0.5rem;
+      border: 1px solid #e2e8f0;
+
+      &.uppercase {
+        text-transform: uppercase;
+      }
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+
+    .info-chips-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.5rem;
+      background-color: #f8fafc;
+      padding: 0.625rem;
+      border-radius: 0.5rem;
+      border: 1px solid #e2e8f0;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    .service-value {
+      font-weight: 700;
+      color: $primary-color;
+      background-color: #ecfdf5;
+      padding: 0.625rem;
+      border-radius: 0.5rem;
+      border: 1px solid #a7f3d0;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+    }
+
+    .payment-summary {
+      background-color: rgba(236, 253, 245, 0.6);
+      padding: 0.75rem;
+      border-radius: 0.75rem;
+      border: 1px solid #a7f3d0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+
+      .payment-label {
+        font-size: 10px;
+        font-weight: 900;
+        text-transform: uppercase;
+        color: #065f46;
+      }
+
+      .payment-description {
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #022c22;
+      }
+
+      .payment-amount {
+        font-size: 1.125rem;
+        font-weight: 900;
+        color: $primary-color;
+      }
+    }
+
+    .notes-value {
+      font-weight: 500;
+      color: #1e293b;
+      background-color: #f8fafc;
+      padding: 0.625rem;
+      border-radius: 0.5rem;
+      border: 1px solid #e2e8f0;
+      font-size: 0.75rem;
+      min-height: 48px;
+    }
+
+    .id-value {
+      font-family: monospace;
+      color: #64748b;
+      background-color: #f8fafc;
+      padding: 0.5rem;
+      border-radius: 0.25rem;
+      border: 1px solid #e2e8f0;
+      font-size: 11px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .close-action-btn {
+    width: 100%;
+    background-color: $primary-color;
+    color: #ffffff;
+    padding: 0.625rem 0;
+    border-radius: 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    transition: background-color 0.2s;
+    cursor: pointer;
+    margin-top: 0.5rem;
+    border: none;
+
+    &:hover {
+      background-color: $primary-hover;
+    }
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
+}

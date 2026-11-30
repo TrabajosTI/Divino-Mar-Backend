@@ -1,0 +1,15 @@
+# Dependencias de Node
+node_modules/
+
+# Variables de entorno (Contraseñas y claves secretas)
+.env
+.env.local
+
+# Archivos subidos por los usuarios (Imágenes locales)
+uploads/
+
+# Logs y temporales
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.DS_Store

@@ -1,0 +1,546 @@
+$primary-color: #064e3b;
+$primary-hover: #043e2e;
+$border-color: #e2e8f0;
+
+.liveroom-container {
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+// HEADER
+.liveroom-header {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+
+  @media (min-width: 640px) {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .header-title {
+    font-size: 1.35rem;
+    font-weight: 900;
+    color: $primary-color;
+    letter-spacing: -0.02em;
+
+    @media (min-width: 640px) {
+      font-size: 1.6rem;
+    }
+  }
+
+  .header-subtitle {
+    font-size: 0.8rem;
+    color: #475569;
+    font-weight: 500;
+  }
+
+  .btn-refresh {
+    align-self: flex-start;
+    background-color: $primary-color;
+    color: #ffffff;
+    padding: 0.5rem 1rem;
+    border-radius: 0.5rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+    transition: background-color 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    border: none;
+
+    @media (min-width: 640px) {
+      align-self: auto;
+    }
+
+    &:hover {
+      background-color: $primary-hover;
+    }
+  }
+}
+
+// BARRA DE FILTROS
+.filters-bar {
+  padding: 1rem;
+  background-color: #ffffff;
+  border: 1px solid $border-color;
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 0.75rem;
+
+  @media (min-width: 640px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (min-width: 1024px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .filter-label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #334155;
+  }
+
+  .filter-input-row {
+    display: flex;
+    gap: 0.35rem;
+    width: 100%;
+  }
+
+  .filter-control {
+    width: 100%;
+    border: 1px solid #cbd5e1;
+    padding: 0.45rem 0.6rem;
+    border-radius: 0.375rem;
+    background-color: #f8fafc;
+    font-size: 0.825rem;
+    font-weight: 500;
+    color: #0f172a;
+    outline: none;
+
+    &:focus {
+      border-color: $primary-color;
+      background-color: #ffffff;
+    }
+
+    &.date-input {
+      background-color: #ffffff;
+      max-width: 130px;
+    }
+  }
+
+  .btn-clear-filters {
+    background-color: #e2e8f0;
+    color: #475569;
+    padding: 0 0.6rem;
+    border-radius: 0.375rem;
+    font-weight: 700;
+    border: none;
+    cursor: pointer;
+
+    &:hover {
+      background-color: #cbd5e1;
+    }
+  }
+}
+
+// ESTADO CARGANDO
+.loading-state {
+  color: #475569;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+// GRID DE TARJETAS
+.tables-grid {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 1rem;
+
+  @media (min-width: 640px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (min-width: 1024px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @media (min-width: 1280px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+// TARJETA INDIVIDUAL
+.table-card {
+  background-color: #ffffff;
+  border: 1px solid $border-color;
+  padding: 1rem;
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  color: #1e293b;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.75rem;
+  cursor: pointer;
+  transition: all 0.2s ease-in-out;
+
+  &:hover {
+    box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.08);
+    border-color: #cbd5e1;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    .table-number {
+      font-weight: 800;
+      font-size: 1.1rem;
+      color: #0f172a;
+    }
+  }
+
+  .capacity-text {
+    font-size: 0.75rem;
+    color: #64748b;
+    font-weight: 500;
+  }
+
+  .booking-info-box {
+    border-radius: 0.5rem;
+    padding: 0.6rem;
+    font-size: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+
+    &.today {
+      background-color: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+
+      .booking-title {
+        color: #1d4ed8;
+      }
+    }
+
+    &.future {
+      background-color: #f8fafc;
+      border: 1px solid #e2e8f0;
+      color: #334155;
+
+      .booking-title {
+        color: #475569;
+      }
+    }
+  }
+
+  .booking-box-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .booking-title {
+    font-weight: 800;
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.025em;
+  }
+
+  .service-badge {
+    font-size: 0.65rem;
+    padding: 0.15rem 0.4rem;
+    border-radius: 0.25rem;
+    font-weight: 700;
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+
+  .no-booking-text {
+    font-size: 0.75rem;
+    color: #94a3b8;
+    font-style: italic;
+  }
+
+  .actions-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+    padding-top: 0.25rem;
+
+    .btn-action {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.4rem 0;
+      border-radius: 0.5rem;
+      transition: all 0.2s;
+      cursor: pointer;
+      border: 1px solid transparent;
+
+      &:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+    }
+
+    .btn-occupy {
+      background-color: #fff1f2;
+      color: #be123c;
+      border-color: #fecdd3;
+
+      &:hover:not(:disabled) {
+        background-color: #ffe4e6;
+      }
+    }
+
+    .btn-release {
+      background-color: #ecfdf5;
+      color: #047857;
+      border-color: #a7f3d0;
+
+      &:hover:not(:disabled) {
+        background-color: #d1fae5;
+      }
+    }
+  }
+}
+
+// BADGES DE ESTADO
+.status-badge {
+  font-size: 0.65rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.2rem 0.5rem;
+  border-radius: 0.375rem;
+  border: 1px solid transparent;
+
+  &.badge-available {
+    background-color: #ecfdf5;
+    color: #047857;
+    border-color: #a7f3d0;
+  }
+
+  &.badge-occupied {
+    background-color: #fff1f2;
+    color: #be123c;
+    border-color: #fecdd3;
+  }
+
+  &.badge-reserved-today {
+    background-color: #eff6ff;
+    color: #1d4ed8;
+    border-color: #bfdbfe;
+  }
+
+  &.badge-reserved-future {
+    background-color: #faf5ff;
+    color: #7e22ce;
+    border-color: #e9d5ff;
+  }
+}
+
+// ESTADO VACÍO
+.empty-state {
+  grid-column: 1 / -1;
+  background-color: #ffffff;
+  border: 1px solid $border-color;
+  padding: 2rem;
+  border-radius: 0.75rem;
+  text-align: center;
+  color: #64748b;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+// ESTILOS DEL MODAL
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 50;
+}
+
+.modal-content {
+  background-color: #ffffff;
+  border-radius: 0.75rem;
+  max-width: 30rem;
+  width: 100%;
+  padding: 1.25rem;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+  position: relative;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-close-btn {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  color: #64748b;
+  font-weight: 700;
+  font-size: 1.1rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+
+  &:hover {
+    color: #0f172a;
+  }
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-bottom: 1px solid $border-color;
+  padding-bottom: 0.75rem;
+  margin-bottom: 0.75rem;
+
+  .modal-title {
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: #1e293b;
+  }
+
+  .modal-capacity-badge {
+    font-size: 0.7rem;
+    background-color: #f1f5f9;
+    color: #475569;
+    padding: 0.2rem 0.5rem;
+    border-radius: 0.25rem;
+    font-weight: 700;
+  }
+}
+
+.modal-body {
+  overflow-y: auto;
+  padding-right: 0.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.modal-booking-card {
+  background-color: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+
+  .modal-card-subtitle {
+    font-size: 0.68rem;
+    font-weight: 800;
+    color: #1d4ed8;
+    letter-spacing: 0.03em;
+  }
+
+  .modal-details-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    font-size: 0.8rem;
+    color: #334155;
+
+    .highlight-text {
+      color: #1e3a8a;
+      font-weight: 700;
+    }
+  }
+}
+
+.no-booking-text-modal {
+  font-size: 0.8rem;
+  color: #64748b;
+  font-style: italic;
+}
+
+.history-section {
+  .history-title {
+    font-weight: 700;
+    color: #334155;
+    font-size: 0.8rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    max-height: 120px;
+    overflow-y: auto;
+  }
+
+  .history-item {
+    padding: 0.5rem 0.6rem;
+    background-color: #f8fafc;
+    border: 1px solid $border-color;
+    border-radius: 0.375rem;
+    font-size: 0.75rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .history-client-name {
+    font-weight: 700;
+    color: #1e293b;
+  }
+
+  .history-date {
+    color: #64748b;
+    font-size: 0.7rem;
+  }
+
+  .history-service {
+    font-weight: 700;
+    color: #475569;
+    font-size: 0.7rem;
+  }
+
+  .no-history-text {
+    font-size: 0.75rem;
+    color: #94a3b8;
+  }
+}
+
+.modal-footer {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid $border-color;
+
+  .btn-modal-action {
+    flex: 1;
+    color: #ffffff;
+    font-weight: 700;
+    padding: 0.5rem 0;
+    border-radius: 0.375rem;
+    font-size: 0.825rem;
+    border: none;
+    cursor: pointer;
+    transition: background-color 0.2s;
+  }
+
+  .btn-modal-occupy {
+    background-color: #dc2626;
+
+    &:hover {
+      background-color: #b91c1c;
+    }
+  }
+
+  .btn-modal-release {
+    background-color: #16a34a;
+
+    &:hover {
+      background-color: #15803d;
+    }
+  }
+}
