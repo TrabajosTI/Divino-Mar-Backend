@@ -7,32 +7,32 @@
     "last_seen": "2026-08-24T21:18:54.014Z"
   },
   "ASYNC-001": {
-    "occurrences": 3992,
+    "occurrences": 4041,
     "confidence": 1,
     "mastered_explicitly": false,
     "first_seen": "2026-08-16T16:45:40.825Z",
-    "last_seen": "2026-11-30T04:31:28.999Z"
+    "last_seen": "2026-11-30T06:40:25.778Z"
   },
   "CC-004": {
-    "occurrences": 2614,
+    "occurrences": 2652,
     "confidence": 1,
     "mastered_explicitly": false,
     "first_seen": "2026-08-16T16:47:21.202Z",
-    "last_seen": "2026-11-30T04:31:29.312Z"
+    "last_seen": "2026-11-30T06:40:26.530Z"
   },
   "JS-001": {
-    "occurrences": 1790,
+    "occurrences": 1823,
     "confidence": 1,
     "mastered_explicitly": false,
     "first_seen": "2026-08-16T16:47:21.259Z",
-    "last_seen": "2026-11-30T04:31:45.681Z"
+    "last_seen": "2026-11-30T06:40:26.665Z"
   },
   "CC-001": {
-    "occurrences": 582,
+    "occurrences": 608,
     "confidence": 1,
     "mastered_explicitly": false,
     "first_seen": "2026-08-16T19:24:40.985Z",
-    "last_seen": "2026-11-30T04:31:58.829Z"
+    "last_seen": "2026-11-30T06:40:27.071Z"
   },
   "ARCH-002": {
     "occurrences": 36,
@@ -63,11 +63,11 @@
     "last_seen": "2026-11-30T04:04:19.946Z"
   },
   "REACT-003": {
-    "occurrences": 134,
+    "occurrences": 138,
     "confidence": 1,
     "mastered_explicitly": false,
     "first_seen": "2026-08-17T23:26:28.296Z",
-    "last_seen": "2026-11-30T04:08:49.218Z"
+    "last_seen": "2026-11-30T06:40:25.327Z"
   },
   "PERF-002": {
     "occurrences": 108,
