@@ -105,10 +105,15 @@ export default function BuffetMenu() {
 
   const getFormattedImageUrl = (rawImg) => {
     if (!rawImg) return "https://placehold.co/400x250/e3dec3/044d42?text=Divino+Mar";
-    if (rawImg.startsWith("http://") || rawImg.startsWith("https://")) return rawImg;
-    
+
     const cleanBase = API_BASE_URL.replace(/\/$/, "");
-    const cleanPath = rawImg.startsWith("/") ? rawImg : `/${rawImg}`;
+    const normalizedImg = rawImg.replace(/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?/, cleanBase);
+
+    if (normalizedImg.startsWith("http://") || normalizedImg.startsWith("https://")) {
+      return encodeURI(normalizedImg);
+    }
+
+    const cleanPath = normalizedImg.startsWith("/") ? normalizedImg : `/${normalizedImg}`;
     return encodeURI(`${cleanBase}${cleanPath}`);
   };
 

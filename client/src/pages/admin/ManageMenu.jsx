@@ -99,10 +99,15 @@ export default function ManageMenu() {
 
   const getFormattedImageUrl = (rawImg) => {
     if (!rawImg) return "https://placehold.co/400x250/e3dec3/044d42?text=Divino+Mar";
-    if (rawImg.startsWith("http://") || rawImg.startsWith("https://")) return rawImg;
-    
+
     const cleanBase = API_BASE_URL.replace(/\/$/, "");
-    const cleanPath = rawImg.startsWith("/") ? rawImg : `/${rawImg}`;
+    const normalizedImg = rawImg.replace(/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?/, cleanBase);
+
+    if (normalizedImg.startsWith("http://") || normalizedImg.startsWith("https://")) {
+      return normalizedImg;
+    }
+
+    const cleanPath = normalizedImg.startsWith("/") ? normalizedImg : `/${normalizedImg}`;
     return encodeURI(`${cleanBase}${cleanPath}`);
   };
 
@@ -230,7 +235,7 @@ export default function ManageMenu() {
 
           <div className="pt-4 border-t-2 border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4">
             <p className="text-[11px] text-slate-700 font-bold">
-              * Los platillos e imágenes guardados se visualizarán inmediatamente en la carta del cliente.
+- Los platillos e imágenes guardados se visualizarán inmediatamente en la carta del cliente.
             </p>
             <button
               type="submit"

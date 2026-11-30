@@ -6,6 +6,18 @@ import "./Billing.scss";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3977/api/v1";
 
+// =========================================================================
+// DATOS DEL RESTAURANTE PARA EL VOUCHER Y CIERRE (Edita aquí tus datos reales)
+// =========================================================================
+const RESTAURANT_INFO = {
+  name: "RESTAURANTE DIVINO MAR",
+  ruc: "20601234567",
+  address: "Av. Principal #123 - Lima",
+  phone: "(01) 456-7890",
+  footerLine1: "¡Gracias por su preferencia!",
+  footerLine2: "Vuelva pronto"
+};
+
 const ACTIVE_BOOKING_STATUSES = [
   "EN_SALON",
   "INGRESADO",
@@ -16,8 +28,103 @@ const ACTIVE_BOOKING_STATUSES = [
   "AUTO"
 ];
 
+// Obtiene fecha YYYY-MM-DD en hora exacta de Perú (evita desfases UTC después de las 7pm)
+const toPeruDateStr = (rawDate = new Date()) => {
+  try {
+    if (typeof rawDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(rawDate.trim())) {
+      return rawDate.trim();
+    }
+    const d = rawDate instanceof Date ? rawDate : new Date(rawDate);
+    if (Number.isNaN(d.getTime())) return "";
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Lima",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }).format(d);
+  } catch {
+    return "";
+  }
+};
+
+const formatDisplayDate = (isoDateStr) => {
+  if (!isoDateStr) return "";
+  const [year, month, day] = isoDateStr.split("-");
+  if (!year || !month || !day) return isoDateStr;
+  return `${day}/${month}/${year}`;
+};
+
+// Detecta automáticamente el token JWT guardado en localStorage
+const getAuthToken = () => {
+  const directKeys = ["token", "accessToken", "authToken", "jwt"];
+  for (const key of directKeys) {
+    const val = localStorage.getItem(key);
+    if (val && val !== "null" && val !== "undefined") {
+      return val.replace(/^"|"$/g, "");
+    }
+  }
+
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    const raw = localStorage.getItem(key);
+    if (!raw) continue;
+    if (raw.startsWith("eyJ")) return raw;
+    if (raw.startsWith("{")) {
+      try {
+        const parsed = JSON.parse(raw);
+        const candidate = parsed?.token || parsed?.accessToken || parsed?.data?.token;
+        if (typeof candidate === "string" && candidate.length > 10) {
+          return candidate;
+        }
+      } catch {
+        // Ignorar entradas JSON no relacionadas
+      }
+    }
+  }
+  return null;
+};
+
+// Impresión segura (funciona incluso si el navegador bloquea ventanas emergentes)
+const printTicketDocument = (htmlContent, title = "Comprobante") => {
+  const printWindow = window.open("", "_blank", "width=400,height=650");
+  if (printWindow) {
+    printWindow.document.open();
+    printWindow.document.write(htmlContent);
+    printWindow.document.close();
+    return;
+  }
+
+  const iframe = document.createElement("iframe");
+  iframe.style.position = "fixed";
+  iframe.style.right = "0";
+  iframe.style.bottom = "0";
+  iframe.style.width = "0";
+  iframe.style.height = "0";
+  iframe.style.border = "0";
+  iframe.title = title;
+  document.body.appendChild(iframe);
+
+  const doc = iframe.contentWindow.document;
+  doc.open();
+  doc.write(htmlContent);
+  doc.close();
+
+  setTimeout(() => {
+    try {
+      iframe.contentWindow.focus();
+      iframe.contentWindow.print();
+    } finally {
+      setTimeout(() => {
+        if (document.body.contains(iframe)) {
+          document.body.removeChild(iframe);
+        }
+      }, 1500);
+    }
+  }, 300);
+};
+
 const createSaleRequest = async (data) => {
-  const token = localStorage.getItem("token");
+  const token = getAuthToken();
   const res = await fetch(`${API_URL}/sales`, {
     method: "POST",
     headers: {
@@ -32,6 +139,136 @@ const createSaleRequest = async (data) => {
   }
 
   return res.json();
+};
+
+const normalizeSaleRecord = (s, index = 0) => {
+  const rawDate = s.createdAt || s.saleDate || s.date || s.fecha || s.updatedAt;
+  const dateStr = s.dateStr || toPeruDateStr(rawDate);
+  const amount = Number(
+    s.totalPrice ?? s.total ?? s.totalAmount ?? s.amount ?? s.grandTotal ?? 0
+  );
+
+  return {
+    id: s._id || s.id || `sale-${index}-${dateStr}`,
+    tableNumber: s.tableNumber || s.numeroMesa || s.mesa || "-",
+    paymentMethod: String(s.paymentMethod || s.metodoPago || "EFECTIVO").toUpperCase(),
+    invoiceType: s.invoiceType || s.comprobante || "Sin Comprobante",
+    totalPrice: amount,
+    discountAmount: Number(s.discountAmount || 0),
+    dateStr,
+    rawDate
+  };
+};
+
+const fetchBackendSales = async () => {
+  const token = getAuthToken();
+  try {
+    const res = await fetch(`${API_URL}/sales`, {
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
+      }
+    });
+
+    if (!res.ok) return [];
+    const json = await res.json();
+    const list =
+      json?.sales ||
+      json?.data ||
+      json?.docs ||
+      (Array.isArray(json) ? json : []);
+
+    return list.map((item, idx) => normalizeSaleRecord(item, idx));
+  } catch (err) {
+    console.warn("⚠️ Error consultando /sales:", err);
+    return [];
+  }
+};
+
+const fetchCompletedBookingsAsSales = async () => {
+  try {
+    const bookingsRes = await bookingsApi.getBookingsRequest();
+    const rawBookings =
+      bookingsRes.data?.bookings ||
+      bookingsRes.data?.data ||
+      (Array.isArray(bookingsRes.data) ? bookingsRes.data : []);
+
+    return rawBookings
+      .filter((b) => {
+        const st = String(b.status || "").toUpperCase();
+        return (st === "COMPLETADA" || st === "COMPLETED") && Number(b.totalPrice || 0) > 0;
+      })
+      .map((b, idx) =>
+        normalizeSaleRecord(
+          {
+            _id: b._id || b.id,
+            tableNumber: b.tableNumber || b.numeroMesa || b.mesa || "-",
+            paymentMethod: b.paymentMethod || "EFECTIVO",
+            invoiceType: b.invoiceType || "Sin Comprobante",
+            totalPrice: Number(b.totalPrice || 0),
+            createdAt: b.updatedAt || b.bookingDate || b.date || b.createdAt
+          },
+          idx
+        )
+      );
+  } catch {
+    return [];
+  }
+};
+
+const readLocalSalesBackup = () => {
+  try {
+    const raw = localStorage.getItem("divino_mar_daily_sales");
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map((item, idx) => normalizeSaleRecord(item, idx));
+  } catch {
+    return [];
+  }
+};
+
+// Carga todo el historial de ventas desde MongoDB y respaldos locales
+const getAllSalesHistoryRequest = async () => {
+  const serverSales = await fetchBackendSales();
+  const baseSales =
+    serverSales.length > 0 ? serverSales : await fetchCompletedBookingsAsSales();
+  const localSales = readLocalSalesBackup();
+
+  const combined = [...baseSales];
+  localSales.forEach((loc) => {
+    const alreadyExists = combined.some(
+      (srv) =>
+        srv.dateStr === loc.dateStr &&
+        String(srv.tableNumber) === String(loc.tableNumber) &&
+        Math.abs(srv.totalPrice - loc.totalPrice) < 0.01
+    );
+    if (!alreadyExists) {
+      combined.push(loc);
+    }
+  });
+
+  return combined.sort((a, b) => (b.dateStr || "").localeCompare(a.dateStr || ""));
+};
+
+const saveLocalSaleBackup = (salePayload) => {
+  try {
+    const todayStr = toPeruDateStr();
+    const raw = localStorage.getItem("divino_mar_daily_sales");
+    const existing = raw ? JSON.parse(raw) : [];
+    const safeList = Array.isArray(existing) ? existing : [];
+    const updated = [
+      ...safeList,
+      {
+        ...salePayload,
+        dateStr: todayStr,
+        createdAt: new Date().toISOString()
+      }
+    ];
+    localStorage.setItem("divino_mar_daily_sales", JSON.stringify(updated));
+  } catch (err) {
+    console.warn("No se pudo guardar respaldo local de venta:", err);
+  }
 };
 
 const completeBookingRequest = async (bookingId) => {
@@ -52,7 +289,7 @@ const completeBookingRequest = async (bookingId) => {
     }
   }
 
-  const token = localStorage.getItem("token");
+  const token = getAuthToken();
   await fetch(`${API_URL}/bookings/${bookingId}`, {
     method: "PUT",
     headers: {
@@ -63,7 +300,7 @@ const completeBookingRequest = async (bookingId) => {
   });
 };
 
-// IMPRESIÓN DEL VOUCHER
+// IMPRESIÓN DEL VOUCHER DE CONSUMO POR MESA
 const triggerVoucherPrint = (saleData) => {
   const {
     invoiceType,
@@ -79,12 +316,6 @@ const triggerVoucherPrint = (saleData) => {
     totalPrice,
     customerData
   } = saleData;
-
-  const printWindow = window.open("", "_blank", "width=400,height=600");
-  if (!printWindow) {
-    alert("Por favor permite las ventanas emergentes para imprimir el voucher.");
-    return;
-  }
 
   const currentDate = new Date().toLocaleDateString("es-PE");
   const currentTime = new Date().toLocaleTimeString("es-PE", {
@@ -137,10 +368,10 @@ const triggerVoucherPrint = (saleData) => {
     </head>
     <body>
       <div class="text-center">
-        <div class="font-bold" style="font-size: 14px;">RESTAURANTE DIVINO MAR</div>
-        <div>RUC: 20601234567</div>
-        <div>Av. Principal #123 - Lima</div>
-        <div>Teléf: (01) 456-7890</div>
+        <div class="font-bold" style="font-size: 14px;">${RESTAURANT_INFO.name}</div>
+        <div>RUC: ${RESTAURANT_INFO.ruc}</div>
+        <div>${RESTAURANT_INFO.address}</div>
+        <div>Teléf: ${RESTAURANT_INFO.phone}</div>
       </div>
       <div class="divider"></div>
       <div class="text-center font-bold" style="font-size: 12px;">${docTitle}</div>
@@ -202,29 +433,126 @@ const triggerVoucherPrint = (saleData) => {
       ${
         hasInvoice
           ? `<div class="qr-box">
-              <img src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=20601234567|${invoiceType}|${docSerie}|${igvAmount.toFixed(2)}|${totalPrice.toFixed(2)}|${currentDate}|" alt="QR SUNAT" />
+              <img src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${RESTAURANT_INFO.ruc}|${invoiceType}|${docSerie}|${igvAmount.toFixed(2)}|${totalPrice.toFixed(2)}|${currentDate}|" alt="QR SUNAT" />
               <div style="font-size: 8px; margin-top: 2px;">Representación Impresa de Comprobante Electrónico</div>
             </div>`
           : `<div class="text-center font-bold">*** TICKET PARA CONTROL INTERNO ***</div>`
       }
       <div class="divider"></div>
       <div class="text-center">
-        <div>¡Gracias por su preferencia!</div>
-        <div>Vuelva pronto</div>
+        <div>${RESTAURANT_INFO.footerLine1}</div>
+        <div>${RESTAURANT_INFO.footerLine2}</div>
       </div>
       <script>
         window.onload = function() {
           window.print();
-          setTimeout(function() { window.close(); }, 500);
+          setTimeout(function() { try { window.close(); } catch(e) {} }, 500);
         };
       </script>
     </body>
     </html>
   `;
 
-  printWindow.document.open();
-  printWindow.document.write(voucherHTML);
-  printWindow.document.close();
+  printTicketDocument(voucherHTML, `Voucher - ${docSerie}`);
+};
+
+// IMPRESIÓN DEL REPORTE DE CIERRE DE CAJA
+const triggerDailyClosePrint = (summary, periodLabel) => {
+  const currentTime = new Date().toLocaleTimeString("es-PE", {
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+
+  const html = `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8">
+      <title>Cierre de Caja - ${periodLabel}</title>
+      <style>
+        @page { margin: 0; }
+        body { font-family: 'Courier New', Courier, monospace; width: 270px; margin: 0 auto; padding: 10px; font-size: 11px; color: #000; }
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+        .font-bold { font-weight: bold; }
+        .divider { border-top: 1px dashed #000; margin: 6px 0; }
+        table { width: 100%; border-collapse: collapse; }
+        td { padding: 2px 0; font-size: 11px; }
+      </style>
+    </head>
+    <body>
+      <div class="text-center">
+        <div class="font-bold" style="font-size: 14px;">${RESTAURANT_INFO.name}</div>
+        <div>RUC: ${RESTAURANT_INFO.ruc}</div>
+        <div>${RESTAURANT_INFO.address}</div>
+        <div>Teléf: ${RESTAURANT_INFO.phone}</div>
+      </div>
+      <div class="divider"></div>
+      <div class="text-center font-bold" style="font-size: 12px;">REPORTE DE CIERRE DE CAJA</div>
+      <div class="divider"></div>
+      <div><strong>Periodo:</strong> ${periodLabel}</div>
+      <div><strong>Hora Emisión:</strong> ${currentTime}</div>
+      <div><strong>Responsable:</strong> Recepción</div>
+      <div><strong>Mesas Cobradas:</strong> ${summary.count}</div>
+      <div class="divider"></div>
+      <div class="font-bold">DESGLOSE POR MÉTODO DE PAGO</div>
+      <table>
+        <tr>
+          <td>Efectivo:</td>
+          <td class="text-right">S/ ${summary.efectivo.toFixed(2)}</td>
+        </tr>
+        <tr>
+          <td>Yape / Plin:</td>
+          <td class="text-right">S/ ${summary.yape.toFixed(2)}</td>
+        </tr>
+        <tr>
+          <td>Tarjeta:</td>
+          <td class="text-right">S/ ${summary.tarjeta.toFixed(2)}</td>
+        </tr>
+      </table>
+      <div class="divider"></div>
+      <div class="font-bold">RESUMEN DE COMPROBANTES</div>
+      <table>
+        <tr>
+          <td>Boletas (${summary.boletasCount}):</td>
+          <td class="text-right">S/ ${summary.boletasTotal.toFixed(2)}</td>
+        </tr>
+        <tr>
+          <td>Facturas (${summary.facturasCount}):</td>
+          <td class="text-right">S/ ${summary.facturasTotal.toFixed(2)}</td>
+        </tr>
+        <tr>
+          <td>Tickets Int. (${summary.ticketsCount}):</td>
+          <td class="text-right">S/ ${summary.ticketsTotal.toFixed(2)}</td>
+        </tr>
+        <tr>
+          <td>Descuentos Aplicados:</td>
+          <td class="text-right">- S/ ${summary.discountsTotal.toFixed(2)}</td>
+        </tr>
+      </table>
+      <div class="divider"></div>
+      <table>
+        <tr class="font-bold" style="font-size: 14px;">
+          <td>TOTAL RECAUDADO:</td>
+          <td class="text-right">S/ ${summary.grandTotal.toFixed(2)}</td>
+        </tr>
+      </table>
+      <div class="divider"></div>
+      <div class="text-center" style="margin-top: 24px;">
+        <div>__________________________</div>
+        <div>Firma Recepción / Caja</div>
+      </div>
+      <script>
+        window.onload = function() {
+          window.print();
+          setTimeout(function() { try { window.close(); } catch(e) {} }, 500);
+        };
+      </script>
+    </body>
+    </html>
+  `;
+
+  printTicketDocument(html, `Cierre de Caja - ${periodLabel}`);
 };
 
 export default function Billing() {
@@ -250,6 +578,13 @@ export default function Billing() {
   const [cartItems, setCartItems] = useState([]);
   const [newItemPrice, setNewItemPrice] = useState("");
   const [newItemQty, setNewItemQty] = useState(1);
+
+  // Estados para Cierre de Caja (por día y acumulado total)
+  const [showDailyCloseModal, setShowDailyCloseModal] = useState(false);
+  const [loadingDailyClose, setLoadingDailyClose] = useState(false);
+  const [closeDate, setCloseDate] = useState(toPeruDateStr());
+  const [closeFilterMode, setCloseFilterMode] = useState("DATE");
+  const [allSales, setAllSales] = useState([]);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -278,9 +613,8 @@ export default function Billing() {
           bookingsRes.data?.data ||
           (Array.isArray(bookingsRes.data) ? bookingsRes.data : []);
 
-        const todayStr = new Date().toLocaleDateString("en-CA");
+        const todayStr = toPeruDateStr();
 
-        // Solo considerar reservas activas (no completadas ni canceladas)
         const activeBookings = rawBookings.filter((b) =>
           ACTIVE_BOOKING_STATUSES.includes(String(b.status || "").toUpperCase())
         );
@@ -312,7 +646,6 @@ export default function Billing() {
               );
             };
 
-            // Priorizar la reserva activa de hoy y luego cualquier otra activa de esa mesa
             const relatedBooking =
               activeBookings.find(
                 (b) =>
@@ -333,6 +666,79 @@ export default function Billing() {
 
     fetchData();
   }, [reload]);
+
+  const handleOpenDailyClose = async () => {
+    const today = toPeruDateStr();
+    setCloseDate(today);
+    setCloseFilterMode("DATE");
+    setShowDailyCloseModal(true);
+    setLoadingDailyClose(true);
+    try {
+      const history = await getAllSalesHistoryRequest();
+      setAllSales(history);
+    } finally {
+      setLoadingDailyClose(false);
+    }
+  };
+
+  const availableSaleDates = Array.from(
+    new Set(allSales.map((s) => s.dateStr).filter(Boolean))
+  ).sort((a, b) => b.localeCompare(a));
+
+  const allTimeTotal = allSales.reduce((acc, s) => acc + Number(s.totalPrice || 0), 0);
+
+  const filteredSalesForClose =
+    closeFilterMode === "ALL"
+      ? allSales
+      : allSales.filter((s) => s.dateStr === closeDate);
+
+  const dailySummary = filteredSalesForClose.reduce(
+    (acc, sale) => {
+      const amount = Number(sale.totalPrice || 0);
+      const discount = Number(sale.discountAmount || 0);
+      const method = String(sale.paymentMethod || "").toUpperCase();
+      const invType = String(sale.invoiceType || "Sin Comprobante");
+
+      acc.count += 1;
+      acc.grandTotal += amount;
+      acc.discountsTotal += discount;
+
+      if (method.includes("YAPE") || method.includes("PLIN")) {
+        acc.yape += amount;
+      } else if (method.includes("TARJETA")) {
+        acc.tarjeta += amount;
+      } else {
+        acc.efectivo += amount;
+      }
+
+      if (invType === "Boleta") {
+        acc.boletasCount += 1;
+        acc.boletasTotal += amount;
+      } else if (invType === "Factura") {
+        acc.facturasCount += 1;
+        acc.facturasTotal += amount;
+      } else {
+        acc.ticketsCount += 1;
+        acc.ticketsTotal += amount;
+      }
+
+      return acc;
+    },
+    {
+      count: 0,
+      grandTotal: 0,
+      discountsTotal: 0,
+      efectivo: 0,
+      yape: 0,
+      tarjeta: 0,
+      boletasCount: 0,
+      boletasTotal: 0,
+      facturasCount: 0,
+      facturasTotal: 0,
+      ticketsCount: 0,
+      ticketsTotal: 0
+    }
+  );
 
   const handleSelectTable = (table) => {
     setSelectedTable(table);
@@ -513,10 +919,11 @@ export default function Billing() {
       try {
         await createSaleRequest(salePayload);
       } catch (saleErr) {
-        console.warn("⚠️ Error al registrar venta:", saleErr);
+        console.warn("⚠️ Error al registrar venta en /sales:", saleErr);
       }
 
-      // Cerrar la reserva asociada para que no siga bloqueando disponibilidad
+      saveLocalSaleBackup(salePayload);
+
       if (bookingId) {
         try {
           await completeBookingRequest(bookingId);
@@ -546,13 +953,51 @@ export default function Billing() {
     }
   };
 
+  const closePeriodLabel =
+    closeFilterMode === "ALL"
+      ? "Acumulado General (Todos los días)"
+      : formatDisplayDate(closeDate);
+
   return (
     <div className="billing-wrapper">
-      <div>
-        <h1 className="billing-title">Cobro y Generación de Tickets</h1>
-        <p className="billing-subtitle">
-          Procesa cierres de cuenta e imprime comprobantes por mesa.
-        </p>
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: "12px",
+          marginBottom: "16px"
+        }}
+      >
+        <div>
+          <h1 className="billing-title">Cobro y Generación de Tickets</h1>
+          <p className="billing-subtitle">
+            Procesa cierres de cuenta e imprime comprobantes por mesa.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleOpenDailyClose}
+          style={{
+            backgroundColor: "#064E3B",
+            color: "#ffffff",
+            fontWeight: "800",
+            padding: "12px 20px",
+            borderRadius: "12px",
+            fontSize: "14px",
+            border: "none",
+            cursor: "pointer",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "8px",
+            boxShadow: "0 4px 10px rgba(0,0,0,0.12)"
+          }}
+        >
+          <span>📊</span>
+          <span>Cierre del Día</span>
+        </button>
       </div>
 
       {loading ? (
@@ -853,6 +1298,407 @@ export default function Billing() {
                 {processing ? "Procesando..." : "🖨️ Procesar Pago y Liberar Mesa"}
               </button>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* MODAL DE CIERRE DE CAJA (POR DÍA Y ACUMULADO TOTAL) */}
+      {showDailyCloseModal && (
+        <div
+          onClick={() => setShowDailyCloseModal(false)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 9999,
+            backgroundColor: "rgba(15, 23, 42, 0.65)",
+            backdropFilter: "blur(3px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "16px",
+            boxSizing: "border-box"
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              backgroundColor: "#ffffff",
+              borderRadius: "24px",
+              border: "2px solid #cbd5e1",
+              width: "100%",
+              maxWidth: "560px",
+              maxHeight: "90vh",
+              display: "flex",
+              flexDirection: "column",
+              overflow: "hidden",
+              boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
+              boxSizing: "border-box"
+            }}
+          >
+            {/* Cabecera Modal */}
+            <div
+              style={{
+                backgroundColor: "#064E3B",
+                padding: "16px 20px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                color: "#ffffff"
+              }}
+            >
+              <div>
+                <h2 style={{ margin: 0, fontSize: "17px", fontWeight: "900" }}>
+                  📊 Cierre de Caja & Recaudación
+                </h2>
+                <p style={{ margin: "2px 0 0", fontSize: "12px", color: "#d1fae5", fontWeight: "600" }}>
+                  Vista: {closePeriodLabel}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowDailyCloseModal(false)}
+                style={{
+                  backgroundColor: "rgba(255,255,255,0.2)",
+                  color: "#ffffff",
+                  border: "none",
+                  width: "32px",
+                  height: "32px",
+                  borderRadius: "9999px",
+                  fontWeight: "900",
+                  cursor: "pointer"
+                }}
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Cuerpo Modal */}
+            <div
+              style={{
+                padding: "18px 20px",
+                overflowY: "auto",
+                display: "flex",
+                flexDirection: "column",
+                gap: "14px",
+                boxSizing: "border-box"
+              }}
+            >
+              {/* Selector de Modo (Por Fecha vs Todo el Historial) y Fecha */}
+              <div
+                style={{
+                  backgroundColor: "#f8fafc",
+                  border: "1px solid #e2e8f0",
+                  borderRadius: "14px",
+                  padding: "10px 12px",
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "8px"
+                }}
+              >
+                <div style={{ display: "flex", gap: "6px" }}>
+                  <button
+                    type="button"
+                    onClick={() => setCloseFilterMode("DATE")}
+                    style={{
+                      padding: "6px 12px",
+                      borderRadius: "8px",
+                      fontSize: "11px",
+                      fontWeight: "800",
+                      cursor: "pointer",
+                      border: "1px solid #064E3B",
+                      backgroundColor: closeFilterMode === "DATE" ? "#064E3B" : "#ffffff",
+                      color: closeFilterMode === "DATE" ? "#ffffff" : "#064E3B"
+                    }}
+                  >
+                    Por Fecha
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCloseFilterMode("ALL")}
+                    style={{
+                      padding: "6px 12px",
+                      borderRadius: "8px",
+                      fontSize: "11px",
+                      fontWeight: "800",
+                      cursor: "pointer",
+                      border: "1px solid #064E3B",
+                      backgroundColor: closeFilterMode === "ALL" ? "#064E3B" : "#ffffff",
+                      color: closeFilterMode === "ALL" ? "#ffffff" : "#064E3B"
+                    }}
+                  >
+                    Todo lo Recaudado
+                  </button>
+                </div>
+
+                {closeFilterMode === "DATE" && (
+                  <input
+                    type="date"
+                    value={closeDate}
+                    onChange={(e) => setCloseDate(e.target.value)}
+                    style={{
+                      border: "1px solid #cbd5e1",
+                      borderRadius: "8px",
+                      padding: "5px 10px",
+                      fontSize: "12px",
+                      fontWeight: "700",
+                      color: "#0f172a",
+                      backgroundColor: "#ffffff"
+                    }}
+                  />
+                )}
+              </div>
+
+              {/* Accesos rápidos a fechas anteriores con movimientos */}
+              {availableSaleDates.length > 0 && closeFilterMode === "DATE" && (
+                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px" }}>
+                  <span style={{ fontSize: "10px", fontWeight: "800", color: "#64748b", textTransform: "uppercase" }}>
+                    Días con cobros:
+                  </span>
+                  {availableSaleDates.slice(0, 6).map((dt) => (
+                    <button
+                      key={dt}
+                      type="button"
+                      onClick={() => setCloseDate(dt)}
+                      style={{
+                        padding: "3px 8px",
+                        borderRadius: "6px",
+                        fontSize: "11px",
+                        fontWeight: "700",
+                        cursor: "pointer",
+                        border: dt === closeDate ? "1px solid #064E3B" : "1px solid #cbd5e1",
+                        backgroundColor: dt === closeDate ? "#E6F4EA" : "#ffffff",
+                        color: dt === closeDate ? "#064E3B" : "#334155"
+                      }}
+                    >
+                      {formatDisplayDate(dt)}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {loadingDailyClose ? (
+                <p style={{ textAlign: "center", fontSize: "13px", fontWeight: "700", color: "#475569", padding: "24px 0" }}>
+                  Cargando historial de cobros...
+                </p>
+              ) : (
+                <>
+                  {/* Tarjetas de Total del Periodo + Total Histórico General */}
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+                      gap: "10px"
+                    }}
+                  >
+                    <div
+                      style={{
+                        backgroundColor: "#E6F4EA",
+                        border: "2px solid rgba(6, 78, 59, 0.35)",
+                        borderRadius: "16px",
+                        padding: "12px 14px"
+                      }}
+                    >
+                      <p style={{ margin: 0, fontSize: "10px", fontWeight: "900", textTransform: "uppercase", color: "#064E3B" }}>
+                        {closeFilterMode === "ALL" ? "Total General Recaudado" : `Recaudado (${formatDisplayDate(closeDate)})`}
+                      </p>
+                      <p style={{ margin: "4px 0 2px", fontSize: "22px", fontWeight: "900", color: "#064E3B" }}>
+                        S/ {dailySummary.grandTotal.toFixed(2)}
+                      </p>
+                      <p style={{ margin: 0, fontSize: "11px", fontWeight: "700", color: "#334155" }}>
+                        {dailySummary.count} {dailySummary.count === 1 ? "mesa cobrada" : "mesas cobradas"}
+                      </p>
+                    </div>
+
+                    <div
+                      style={{
+                        backgroundColor: "#f8fafc",
+                        border: "2px solid #cbd5e1",
+                        borderRadius: "16px",
+                        padding: "12px 14px"
+                      }}
+                    >
+                      <p style={{ margin: 0, fontSize: "10px", fontWeight: "900", textTransform: "uppercase", color: "#475569" }}>
+                        Acumulado Histórico (Todos los días)
+                      </p>
+                      <p style={{ margin: "4px 0 2px", fontSize: "22px", fontWeight: "900", color: "#0f172a" }}>
+                        S/ {allTimeTotal.toFixed(2)}
+                      </p>
+                      <p style={{ margin: 0, fontSize: "11px", fontWeight: "700", color: "#64748b" }}>
+                        {allSales.length} {allSales.length === 1 ? "cobro total" : "cobros totales"}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Desglose por Método de Pago */}
+                  <div>
+                    <h3 style={{ margin: "0 0 6px", fontSize: "11px", fontWeight: "900", textTransform: "uppercase", color: "#64748b" }}>
+                      Por Método de Pago
+                    </h3>
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+                        gap: "8px"
+                      }}
+                    >
+                      <div style={{ backgroundColor: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "12px", padding: "10px 6px", textAlign: "center" }}>
+                        <p style={{ margin: 0, fontSize: "11px", fontWeight: "700", color: "#475569" }}>💵 Efectivo</p>
+                        <p style={{ margin: "4px 0 0", fontSize: "13px", fontWeight: "900", color: "#0f172a" }}>
+                          S/ {dailySummary.efectivo.toFixed(2)}
+                        </p>
+                      </div>
+                      <div style={{ backgroundColor: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "12px", padding: "10px 6px", textAlign: "center" }}>
+                        <p style={{ margin: 0, fontSize: "11px", fontWeight: "700", color: "#475569" }}>📱 Yape / Plin</p>
+                        <p style={{ margin: "4px 0 0", fontSize: "13px", fontWeight: "900", color: "#0f172a" }}>
+                          S/ {dailySummary.yape.toFixed(2)}
+                        </p>
+                      </div>
+                      <div style={{ backgroundColor: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "12px", padding: "10px 6px", textAlign: "center" }}>
+                        <p style={{ margin: 0, fontSize: "11px", fontWeight: "700", color: "#475569" }}>💳 Tarjeta</p>
+                        <p style={{ margin: "4px 0 0", fontSize: "13px", fontWeight: "900", color: "#0f172a" }}>
+                          S/ {dailySummary.tarjeta.toFixed(2)}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Desglose por Comprobante */}
+                  <div>
+                    <h3 style={{ margin: "0 0 6px", fontSize: "11px", fontWeight: "900", textTransform: "uppercase", color: "#64748b" }}>
+                      Por Tipo de Comprobante
+                    </h3>
+                    <div
+                      style={{
+                        backgroundColor: "#f8fafc",
+                        border: "1px solid #e2e8f0",
+                        borderRadius: "12px",
+                        padding: "10px 12px",
+                        fontSize: "12px",
+                        fontWeight: "700",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "6px"
+                      }}
+                    >
+                      <div style={{ display: "flex", justifyContent: "space-between" }}>
+                        <span style={{ color: "#334155" }}>Boletas ({dailySummary.boletasCount}):</span>
+                        <span style={{ color: "#0f172a" }}>S/ {dailySummary.boletasTotal.toFixed(2)}</span>
+                      </div>
+                      <div style={{ display: "flex", justifyContent: "space-between" }}>
+                        <span style={{ color: "#334155" }}>Facturas ({dailySummary.facturasCount}):</span>
+                        <span style={{ color: "#0f172a" }}>S/ {dailySummary.facturasTotal.toFixed(2)}</span>
+                      </div>
+                      <div style={{ display: "flex", justifyContent: "space-between" }}>
+                        <span style={{ color: "#334155" }}>Tickets Internos ({dailySummary.ticketsCount}):</span>
+                        <span style={{ color: "#0f172a" }}>S/ {dailySummary.ticketsTotal.toFixed(2)}</span>
+                      </div>
+                      {dailySummary.discountsTotal > 0 && (
+                        <div style={{ display: "flex", justifyContent: "space-between", color: "#e11d48", paddingTop: "6px", borderTop: "1px solid #e2e8f0" }}>
+                          <span>Descuentos otorgados:</span>
+                          <span>- S/ {dailySummary.discountsTotal.toFixed(2)}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Listado de Cobros */}
+                  {filteredSalesForClose.length > 0 && (
+                    <div>
+                      <h3 style={{ margin: "0 0 6px", fontSize: "11px", fontWeight: "900", textTransform: "uppercase", color: "#64748b" }}>
+                        Detalle de Cobros ({filteredSalesForClose.length})
+                      </h3>
+                      <div
+                        style={{
+                          maxHeight: "140px",
+                          overflowY: "auto",
+                          border: "1px solid #e2e8f0",
+                          borderRadius: "12px",
+                          fontSize: "12px"
+                        }}
+                      >
+                        {filteredSalesForClose.map((s, idx) => (
+                          <div
+                            key={s.id || idx}
+                            style={{
+                              padding: "8px 12px",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "space-between",
+                              borderBottom: idx < filteredSalesForClose.length - 1 ? "1px solid #f1f5f9" : "none"
+                            }}
+                          >
+                            <div>
+                              <span style={{ fontWeight: "900", color: "#0f172a" }}>
+                                Mesa #{s.tableNumber || "-"}
+                              </span>
+                              <span style={{ color: "#64748b", marginLeft: "6px", fontWeight: "600", fontSize: "11px" }}>
+                                {formatDisplayDate(s.dateStr)} • {s.paymentMethod} • {s.invoiceType}
+                              </span>
+                            </div>
+                            <span style={{ fontWeight: "900", color: "#064E3B" }}>
+                              S/ {Number(s.totalPrice || 0).toFixed(2)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+
+            {/* Botones del Modal */}
+            <div
+              style={{
+                padding: "12px 20px",
+                backgroundColor: "#f8fafc",
+                borderTop: "1px solid #e2e8f0",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "flex-end",
+                gap: "10px"
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => setShowDailyCloseModal(false)}
+                style={{
+                  padding: "10px 16px",
+                  borderRadius: "10px",
+                  fontSize: "12px",
+                  fontWeight: "700",
+                  color: "#334155",
+                  backgroundColor: "#e2e8f0",
+                  border: "none",
+                  cursor: "pointer"
+                }}
+              >
+                Cerrar
+              </button>
+              <button
+                type="button"
+                onClick={() => triggerDailyClosePrint(dailySummary, closePeriodLabel)}
+                style={{
+                  backgroundColor: "#064E3B",
+                  color: "#ffffff",
+                  fontWeight: "900",
+                  padding: "10px 18px",
+                  borderRadius: "10px",
+                  fontSize: "12px",
+                  border: "none",
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  boxShadow: "0 4px 8px rgba(0,0,0,0.12)"
+                }}
+              >
+                <span>🖨️</span>
+                <span>Imprimir Cierre</span>
+              </button>
+            </div>
           </div>
         </div>
       )}
